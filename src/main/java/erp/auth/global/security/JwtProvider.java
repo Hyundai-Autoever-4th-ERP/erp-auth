@@ -1,0 +1,72 @@
+package erp.auth.global.security;
+
+
+import erp.auth.user.domain.Role;
+import erp.auth.user.domain.TenancyType;
+import erp.auth.user.domain.UserStatus;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.PutMapping;
+
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
+
+@Component
+public class JwtProvider {
+    private final SecretKey key;
+    private final long accessTokenExpireTime;
+    private final long refreshTokenExpireTime;
+
+    //변수 받아주기
+    public JwtProvider(
+            @Value("${jwt.secret}") String secret,
+            @Value("${jwt.access-token-expire-time}") long accessTokenExpireTime,
+            @Value("${jwt.refresh-token-expire-time}") long refreshTokenExpireTime
+    ) {
+        this.key = Keys.hmacShaKeyFor(
+                secret.getBytes(StandardCharsets.UTF_8)
+        );
+        this.accessTokenExpireTime = accessTokenExpireTime;
+        this.refreshTokenExpireTime = refreshTokenExpireTime;
+    }
+
+    //어셋토큰 생성
+    public String createAccessToken(String username,
+                                    Role role,
+                                    TenancyType tenancyType,
+                                    String tenancyCode,
+                                    UserStatus userStatus
+                                    ) {
+        Date now = new Date();
+        Date expireDate = new Date(now.getTime() + accessTokenExpireTime);
+
+        return Jwts.builder()
+                .subject(username)
+                .claim("role", role)
+                .claim("tenancyType", tenancyType)
+                .claim("tenancyCode", tenancyCode)
+                .claim("userStatus", userStatus)
+                .claim("tokenType", "ACCESS")
+                .issuedAt(now)
+                .expiration(expireDate)
+                .signWith(key)
+                .compact();
+    }
+
+    public Claims getClaims(String token) {
+        return Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
+
+
+
+
+}
