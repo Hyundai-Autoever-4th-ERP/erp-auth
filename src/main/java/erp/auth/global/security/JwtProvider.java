@@ -35,7 +35,8 @@ public class JwtProvider {
     }
 
     //어셋토큰 생성
-    public String createAccessToken(String username,
+    public String createAccessToken(String name,
+                                    String employeeNumber,
                                     Role role,
                                     TenancyType tenancyType,
                                     String tenancyCode,
@@ -45,7 +46,8 @@ public class JwtProvider {
         Date expireDate = new Date(now.getTime() + accessTokenExpireTime);
 
         return Jwts.builder()
-                .subject(username)
+                .subject(employeeNumber)
+                .claim("name", name)
                 .claim("role", role)
                 .claim("tenancyType", tenancyType)
                 .claim("tenancyCode", tenancyCode)

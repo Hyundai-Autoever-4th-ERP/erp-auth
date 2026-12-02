@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS users (
 
 -- 기존 계정은 실제 사내 이메일이 확인될 때까지 NULL 허용
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(40);;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT false;;
 
 -- Migrate existing local and shared databases before inserting missing users.
 DO $migration$
@@ -48,7 +49,7 @@ $migration$;;
 WITH seed (employee_number, name, position, role, tenancy_type, tenancy_code, status, created_at, password_hash) AS (
     VALUES
         ('ADMIN', '관리자', NULL, 'ADMIN', 'HQ', 'HQ', 'ACTIVE', '2026-01-01'::timestamp, '$2y$10$fVHf8inMTufocyFaWPGV8O1ZKYG..k6qtNk0QRrCYai1e73f8Ryey'),
-        ('HQ001', '김영희', '부장', 'HQ_MANAGER', 'HQ', 'HQ', 'ACTIVE', '2026-01-01'::timestamp, '$2y$10$EODQnYiFhqaUB/X8w4ILDOziWQ5vDDlazTFZG6Wk9ayC5poWp2yuW'),
+        ('HQ001', '김영희', '부장', 'HQ_MANAGER', 'HQ', 'HQ', 'ACTIVE', '2026-01-01'::timestamp, '$2a$10$fDI.phSWZocJF8Vu.jrR3.R42Fnke//N46LG0ZvN3k7HKhncEhVgK'),
         ('HQ002', '박철수', '과장', 'HQ_STAFF', 'HQ', 'HQ', 'ACTIVE', '2026-02-15'::timestamp, '$2y$10$lgO.BiFYoZrZpGiiuOWAeeL7jdqKG92jp3IimyBxkzhUa51E42WsO'),
         ('BR001', '이상철', '점장', 'BRANCH_MANAGER', 'BRANCH', 'WH-BR-001', 'ACTIVE', '2026-03-01'::timestamp, '$2y$10$0bxsaKM.iHpezMHQOJT7yOpvGGEivMNoxcbybXxY2VXj97kF88Jz2'),
         ('BR002', '정민수', '정비사', 'BRANCH_STAFF', 'BRANCH', 'WH-BR-001', 'ACTIVE', '2026-04-10'::timestamp, '$2y$10$Fx8ZIBO7U5pM90aFayONKuQIX4XhUvj/uAx9skKeEuGdYSOE6u2sS'),
