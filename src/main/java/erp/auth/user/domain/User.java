@@ -42,6 +42,9 @@ public class User {
     private LocalDateTime createdAt;
 
     private boolean mustChangePassword;
+    public boolean isPasswordChangeRequired() {
+        return userStatus == UserStatus.PENDING || mustChangePassword;
+    }
 
 
 

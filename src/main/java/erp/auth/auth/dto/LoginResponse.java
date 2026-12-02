@@ -26,7 +26,7 @@ public record LoginResponse(
                 user.getEmployeeNumber(),
                 user.getTenancyType(),
                 user.getTenancyCode(),
-                user.isMustChangePassword()
+                user.isPasswordChangeRequired()
         );
     }
 }

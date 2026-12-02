@@ -55,7 +55,8 @@ WITH seed (employee_number, name, position, role, tenancy_type, tenancy_code, st
         ('BR002', '정민수', '정비사', 'BRANCH_STAFF', 'BRANCH', 'WH-BR-001', 'ACTIVE', '2026-04-10'::timestamp, '$2y$10$Fx8ZIBO7U5pM90aFayONKuQIX4XhUvj/uAx9skKeEuGdYSOE6u2sS'),
         ('BR003', '한미영', '주임', 'BRANCH_STAFF', 'BRANCH', 'WH-BR-001', 'ACTIVE', '2026-04-25'::timestamp, '$2y$10$TIXe2OGJxHavyjOAlMQEQe2zx2odMFMCWlFMX6KxEriLoIP46hZl.'),
         ('BR004', '최준호', '점장', 'BRANCH_MANAGER', 'BRANCH', 'WH-BR-038', 'ACTIVE', '2026-03-15'::timestamp, '$2y$10$ppUbvm47.fiRXMjOuV5TNui1yqUecEstlZWf9qodRV5a/w5.eRIY2'),
-        ('BR005', '윤서연', '주임', 'BRANCH_STAFF', 'BRANCH', 'WH-BR-053', 'ACTIVE', '2026-04-01'::timestamp, '$2y$10$d1707rxaKQ5Rq6NNr3hhOeE6Ur.3Duy.M9x2yUYFKUp4AoZqDaaDi')
+        ('BR005', '윤서연', '주임', 'BRANCH_STAFF', 'BRANCH', 'WH-BR-053', 'ACTIVE', '2026-04-01'::timestamp, '$2y$10$d1707rxaKQ5Rq6NNr3hhOeE6Ur.3Duy.M9x2yUYFKUp4AoZqDaaDi'),
+        ('PEND01', '신입사원', '사원', 'BRANCH_STAFF', 'BRANCH', 'WH-BR-001', 'PENDING', '2026-12-01'::timestamp, '$2a$10$fDI.phSWZocJF8Vu.jrR3.R42Fnke//N46LG0ZvN3k7HKhncEhVgK')
 )
 INSERT INTO users (employee_number, name, position, role, tenancy_type, tenancy_code, status, created_at, password_hash)
 SELECT seed.* FROM seed
