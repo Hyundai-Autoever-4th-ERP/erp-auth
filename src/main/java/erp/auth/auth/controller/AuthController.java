@@ -3,6 +3,8 @@ package erp.auth.auth.controller;
 import erp.auth.auth.dto.LoginRequest;
 import erp.auth.auth.dto.LoginResponse;
 import erp.auth.auth.service.AuthService;
+import erp.auth.global.response.ApiResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,9 +17,9 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/api/auth/login")
-    public ResponseEntity<LoginResponse> login(
-            @RequestBody LoginRequest request
+    public ApiResponse<LoginResponse> login(
+            @Valid @RequestBody LoginRequest request
     ) {
-        return ResponseEntity.ok(authService.login(request));
+        return ApiResponse.success(authService.login(request));
     }
 }

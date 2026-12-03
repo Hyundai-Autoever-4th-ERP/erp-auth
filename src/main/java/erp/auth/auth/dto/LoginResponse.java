@@ -16,13 +16,13 @@ public record LoginResponse(
         String tenancyCode,
         boolean passwordChangeRequired
 ) {
-    public static LoginResponse from(User user, String accessToken) {
+    public static LoginResponse from(User user, String accessToken, String refreshToken) {
         return new LoginResponse(
                 accessToken,
                 user.getName(),
                 user.getRole(),
                 user.getEmail(),
-                null,
+                refreshToken,
                 user.getEmployeeNumber(),
                 user.getTenancyType(),
                 user.getTenancyCode(),
