@@ -71,6 +71,7 @@ public class JwtProvider {
                 .subject(userId.toString())
                 .claim("tokenType", "REFRESH")
                 .issuedAt(now)
+                .id(java.util.UUID.randomUUID().toString()) // 고유한 ID 생성 동시에 요청이 들어올때 동일한것이 안나오도록
                 .expiration(expireDate)
                 .signWith(key)
                 .compact();
