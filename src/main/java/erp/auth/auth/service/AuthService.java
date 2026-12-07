@@ -4,13 +4,17 @@ package erp.auth.auth.service;
 import erp.auth.auth.domain.RefreshToken;
 import erp.auth.auth.dto.LoginRequest;
 import erp.auth.auth.dto.LoginResponse;
+import erp.auth.auth.dto.RefreshRequest;
+import erp.auth.auth.dto.RefreshResponse;
 import erp.auth.auth.repository.RefreshTokenRepository;
 import erp.auth.global.error.BusinessException;
 import erp.auth.global.error.ErrorCode;
 import erp.auth.global.security.JwtProvider;
+import erp.auth.global.util.TokenHasher;
 import erp.auth.user.domain.User;
 import erp.auth.user.domain.UserStatus;
 import erp.auth.user.repository.UserRepository;
+import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -56,17 +60,65 @@ public class AuthService {
         );
         LocalDateTime refreshTokenExpiry = jwtProvider.getExpiry(refreshToken);
 
+        String refreshTokenHash = TokenHasher.sha256(refreshToken);
+
 
 
         // RefreshToken 저장(있으면 갱신, 없으면 새로 생성)
         RefreshToken existing = refreshTokenRepository.findByUserId(user.getId());
         if (existing != null) {
-            existing.updateToken(refreshToken, refreshTokenExpiry);// 기존 토큰이 존재하면 갱신
+            existing.updateToken(refreshTokenHash, refreshTokenExpiry);// 기존 토큰이 존재하면 갱신
         } else {
-            refreshTokenRepository.save(new RefreshToken(refreshToken, user.getId(), refreshTokenExpiry));
+            refreshTokenRepository.save(new RefreshToken(refreshTokenHash, user.getId(), refreshTokenExpiry));
         }
 
         return LoginResponse.from(user, accessToken, refreshToken);
+    }
+
+    //리프레시토큰 재발급
+    public RefreshResponse reissue(RefreshRequest request) {
+        Claims claims;
+        //토큰이 유효한지 확인
+        try {
+            claims = jwtProvider.getClaims(request.refreshToken());
+        } catch (Exception e) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
+        //가져온 토큰이 리프레시인지 확인
+        if (!"REFRESH".equals(claims.get("tokenType"))) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
+
+
+        Long userId = Long.parseLong(claims.getSubject());//파싱해서 유저 아이디 가져옴
+        RefreshToken stored = refreshTokenRepository.findByUserId(userId);// 유저아이디로 토큰 가져옴
+        if (stored == null) { //유저아이디로 조회했을때 없으면 에러 날림
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
+
+        if (!TokenHasher.sha256(request.refreshToken()).equals(stored.getToken())) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
+
+        //유저 아이디로 유저 찾아옴
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_TOKEN));
+
+        //새로운 어세스토큰 발급
+        String newAccessToken = jwtProvider.createAccessToken(
+                user.getName(),
+                user.getEmployeeNumber(),
+                user.getRole(),
+                user.getTenancyType(),
+                user.getTenancyCode(),
+                user.getUserStatus()
+        );
+
+        //보내줌
+        return new RefreshResponse(newAccessToken);
+
+
+
     }
 }
 

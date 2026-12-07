@@ -3,12 +3,14 @@ package erp.auth.auth.domain;
 
 import erp.auth.user.domain.User;
 import jakarta.persistence.*;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
 @Entity
 @NoArgsConstructor
+@Getter
 public class RefreshToken {
 
     @Id

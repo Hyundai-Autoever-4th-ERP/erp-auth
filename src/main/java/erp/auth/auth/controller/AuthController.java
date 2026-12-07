@@ -2,6 +2,8 @@ package erp.auth.auth.controller;
 
 import erp.auth.auth.dto.LoginRequest;
 import erp.auth.auth.dto.LoginResponse;
+import erp.auth.auth.dto.RefreshRequest;
+import erp.auth.auth.dto.RefreshResponse;
 import erp.auth.auth.service.AuthService;
 import erp.auth.global.response.ApiResponse;
 import jakarta.validation.Valid;
@@ -16,10 +18,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
     private final AuthService authService;
 
+
+    //로그인
     @PostMapping("/api/auth/login")
     public ApiResponse<LoginResponse> login(
             @Valid @RequestBody LoginRequest request
     ) {
         return ApiResponse.success(authService.login(request));
+    }
+
+
+    //acesstoken재발급
+    @PostMapping("/api/auth/refresh")
+    public ApiResponse<RefreshResponse> refresh(
+            @Valid@RequestBody RefreshRequest refreshRequest
+            ) {
+        return ApiResponse.success(authService.reissue(refreshRequest));
     }
 }
