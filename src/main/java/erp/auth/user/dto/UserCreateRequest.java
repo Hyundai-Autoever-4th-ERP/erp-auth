@@ -11,7 +11,6 @@ public record UserCreateRequest(
         @NotNull Role role,
         @NotNull TenancyType tenancyType,
         @NotBlank String tenancyCode,
-        String position,
-        @NotBlank String password
+        String position
         ) {
 }

@@ -2,6 +2,7 @@ package erp.auth.user.service;
 
 import erp.auth.global.error.BusinessException;
 import erp.auth.global.error.ErrorCode;
+import erp.auth.global.util.TempPasswordGenerator;
 import erp.auth.user.domain.User;
 import erp.auth.user.domain.UserStatus;
 import erp.auth.user.dto.PasswordChangeRequest;
@@ -32,11 +33,14 @@ public class UserService {
             throw new BusinessException(ErrorCode.DUPLICATE_EMPLOYEE_NUMBER);
         }
 
+        String tempPassword = TempPasswordGenerator.generate();
+
+
         //사용자 생성 빌더로
         User user = User.builder()
                 .employeeNumber(request.employeeNumber())
                 .name(request.name())
-                .passwordHash(passwordEncoder.encode(request.password()))
+                .passwordHash(passwordEncoder.encode(tempPassword))
                 .role(request.role())
                 .tenancyType(request.tenancyType())
                 .tenancyCode(request.tenancyCode())
@@ -46,7 +50,7 @@ public class UserService {
 
         userRepository.save(user);
 
-        return UserCreateResponse.from(user);
+        return UserCreateResponse.of(user, tempPassword);
     }
 
     //비밀번호 변경

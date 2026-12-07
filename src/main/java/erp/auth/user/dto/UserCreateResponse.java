@@ -11,14 +11,17 @@ public record UserCreateResponse(
     String employeeNumber,
     String name,
     Role role,
-    UserStatus userStatus){
-    public static UserCreateResponse from(User user) {
+    UserStatus userStatus,
+    String temporaryPassword){
+    public static UserCreateResponse of(User user, String temporaryPassword) {
         return new UserCreateResponse(
                 user.getId(),
                 user.getEmployeeNumber(),
                 user.getName(),
                 user.getRole(),
-                user.getUserStatus()
+                user.getUserStatus(),
+                temporaryPassword
+
         );
     }
 }
