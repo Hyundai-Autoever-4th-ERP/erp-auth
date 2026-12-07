@@ -2,12 +2,15 @@ package erp.auth.user.controller;
 
 
 import erp.auth.global.response.ApiResponse;
+import erp.auth.user.dto.PasswordChangeRequest;
 import erp.auth.user.dto.UserCreateRequest;
 import erp.auth.user.dto.UserCreateResponse;
 import erp.auth.user.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,6 +27,12 @@ public class UserController {
     public ApiResponse<UserCreateResponse> register(@Valid @RequestBody UserCreateRequest request) {
         return ApiResponse.success(userService.register(request));
 
+    }
+
+    @PatchMapping("/api/users/me/password")
+    public ApiResponse<Void> changePassword(@Valid @RequestBody PasswordChangeRequest request, Authentication authentication) {
+        userService.changePassword(authentication.getName(), request);
+        return ApiResponse.success(null);//성공이라고 해줘야하나?
     }
 
 }
