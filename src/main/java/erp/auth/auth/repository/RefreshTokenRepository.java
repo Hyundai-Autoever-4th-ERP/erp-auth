@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
     RefreshToken findByUserId(Long userId);
 
+    void deleteByUserId(Long userId);//로그아웃시 리프레시토큰 삭제
+
     @Modifying//통로가 달라서 변경하는쿼리라고 알려줘야함
     @Query(value = """
         INSERT INTO refresh_token (user_id, token, expires_at)

@@ -64,7 +64,7 @@ public class AuthService {
 
 
 
-        // RefreshToken 저장(있으면 갱신, 없으면 새로 생성)
+        // RefreshToken 저장(있으면 갱신, 없으면 새로 생성)-> upsert로 구현함
         refreshTokenRepository.upsert(user.getId(), refreshTokenHash, refreshTokenExpiry);
 
         return LoginResponse.from(user, accessToken, refreshToken);
@@ -119,6 +119,16 @@ public class AuthService {
         return new RefreshResponse(newAccessToken);
 
 
+
+    }
+
+    //로그아웃
+    @Transactional
+    public void logout(String employeeNumber) {
+        User user = userRepository.findByEmployeeNumber(employeeNumber)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR));
+        //로그아웃은 인증된 api호출이므로 로그아웃이 안된다면 서버문제라고 판단
+        refreshTokenRepository.deleteByUserId(user.getId());
 
     }
 }
