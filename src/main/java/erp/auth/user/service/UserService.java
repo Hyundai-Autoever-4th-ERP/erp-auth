@@ -15,6 +15,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
@@ -93,4 +94,20 @@ public class UserService {
 
     }
 
+    //비밀번호 초기화
+    @Transactional
+    public UserCreateResponse resetPassword(Long id){
+        User user = userRepository.findById(id)
+                .orElseThrow(()-> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        String temp = TempPasswordGenerator.generate();//새로운 비밀번호 생성
+
+        user.setPasswordHash(passwordEncoder.encode(temp));
+        user.setMustChangePassword(true);//비밀번호 변경 필요
+        userRepository.save(user);
+
+        return UserCreateResponse.of(user, temp);
+
+
     }
+}

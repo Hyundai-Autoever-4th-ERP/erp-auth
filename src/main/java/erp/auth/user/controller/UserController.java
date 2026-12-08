@@ -10,10 +10,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
@@ -33,6 +30,13 @@ public class UserController {
     public ApiResponse<Void> changePassword(@Valid @RequestBody PasswordChangeRequest request, Authentication authentication) {
         userService.changePassword(authentication.getName(), request);
         return ApiResponse.success(null);//성공이라고 해줘야하나?
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/api/users/{id}/password/reset")
+    public ApiResponse<UserCreateResponse> resetPassword(@PathVariable Long id) {
+        return ApiResponse.success(userService.resetPassword(id));
+
     }
 
 }
