@@ -65,12 +65,7 @@ public class AuthService {
 
 
         // RefreshToken 저장(있으면 갱신, 없으면 새로 생성)
-        RefreshToken existing = refreshTokenRepository.findByUserId(user.getId());
-        if (existing != null) {
-            existing.updateToken(refreshTokenHash, refreshTokenExpiry);// 기존 토큰이 존재하면 갱신
-        } else {
-            refreshTokenRepository.save(new RefreshToken(refreshTokenHash, user.getId(), refreshTokenExpiry));
-        }
+        refreshTokenRepository.upsert(user.getId(), refreshTokenHash, refreshTokenExpiry);
 
         return LoginResponse.from(user, accessToken, refreshToken);
     }
