@@ -37,12 +37,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String accessToken = authorizationHeader.substring(7);
             try {
                 Claims claims = jwtProvider.getClaims(accessToken);
-                String employeeNumber = claims.getSubject();
-                String role = claims.get("role", String.class);
+                if ("ACCESS".equals(claims.get("tokenType", String.class))) {
+                    String employeeNumber = claims.getSubject();
+                    String role = claims.get("role", String.class);
 
-                var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
-                var authentication = new UsernamePasswordAuthenticationToken(employeeNumber, null, authorities);
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                    var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
+                    var authentication = new UsernamePasswordAuthenticationToken(employeeNumber, null, authorities);
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                }
             } catch (Exception e) {
                 SecurityContextHolder.clearContext();
             }

@@ -60,6 +60,11 @@ public class UserService {
         User user = userRepository.findByEmployeeNumber(employeeNumber)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR));
 
+        //유저가 정지상태이면 비밀번호 변경을 막는다 만약 허용할경우 비밀번호 변경으로 정지를풀리게
+        if (user.getUserStatus() == UserStatus.SUSPENDED) {
+            throw new BusinessException(ErrorCode.ACCOUNT_SUSPENDED);
+        }
+
         //새로운 비밀번호와 비밀번호 확인이 같은지 검사한다
         if (!request.newPassword().equals(request.confirmNewPassword())) {
             throw new BusinessException(ErrorCode.PASSWORD_CONFIRM_MISMATCH);
@@ -77,7 +82,11 @@ public class UserService {
         }
 
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));//해시화
-        user.setUserStatus(UserStatus.ACTIVE);//펜딩-> 엑티브로
+
+        //조건없이 항상 액티브-> 팬딩일때만 엑티브로
+        if (user.getUserStatus() == UserStatus.PENDING) {
+            user.setUserStatus(UserStatus.ACTIVE);//펜딩-> 엑티브로
+        }
         user.setMustChangePassword(false);
 
         userRepository.save(user);

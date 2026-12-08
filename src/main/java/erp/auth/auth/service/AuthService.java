@@ -91,6 +91,7 @@ public class AuthService {
 
 
         Long userId = Long.parseLong(claims.getSubject());//파싱해서 유저 아이디 가져옴
+
         RefreshToken stored = refreshTokenRepository.findByUserId(userId);// 유저아이디로 토큰 가져옴
         if (stored == null) { //유저아이디로 조회했을때 없으면 에러 날림
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
@@ -103,6 +104,11 @@ public class AuthService {
         //유저 아이디로 유저 찾아옴
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_TOKEN));
+
+        //만약 유저가 정지 상태이면 리프레시토큰으로 어세스토큰 발급 못하게 막기
+        if (user.getUserStatus() == UserStatus.SUSPENDED) {
+            throw new BusinessException(ErrorCode.ACCOUNT_SUSPENDED);
+        }
 
         //새로운 어세스토큰 발급
         String newAccessToken = jwtProvider.createAccessToken(
