@@ -1,6 +1,13 @@
 package erp.auth.user.service;
 
+import erp.auth.global.error.BusinessException;
+import erp.auth.global.error.ErrorCode;
+import erp.auth.global.util.TempPasswordGenerator;
 import erp.auth.user.domain.User;
+import erp.auth.user.domain.UserStatus;
+import erp.auth.user.dto.PasswordChangeRequest;
+import erp.auth.user.dto.UserCreateRequest;
+import erp.auth.user.dto.UserCreateResponse;
 import erp.auth.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -8,6 +15,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
 
 
 @Service
@@ -18,4 +27,70 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
 
 
-}
+    public UserCreateResponse register(UserCreateRequest request) {
+        //사번 중복 체크
+        if (userRepository.existsByEmployeeNumber(request.employeeNumber())) {
+            throw new BusinessException(ErrorCode.DUPLICATE_EMPLOYEE_NUMBER);
+        }
+
+        String tempPassword = TempPasswordGenerator.generate();
+
+
+        //사용자 생성 빌더로
+        User user = User.builder()
+                .employeeNumber(request.employeeNumber())
+                .name(request.name())
+                .passwordHash(passwordEncoder.encode(tempPassword))
+                .role(request.role())
+                .tenancyType(request.tenancyType())
+                .tenancyCode(request.tenancyCode())
+                .userStatus(UserStatus.PENDING)
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        userRepository.save(user);
+
+        return UserCreateResponse.of(user, tempPassword);
+    }
+
+    //비밀번호 변경
+    public void changePassword(String employeeNumber, PasswordChangeRequest request) {
+
+        //사번을 검색한다 로그인을 해서 온 사용자임으로 사번은 무조건 있음 검증 완료 그러므로 없다고 뜨면 서버에러를 준다
+        User user = userRepository.findByEmployeeNumber(employeeNumber)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR));
+
+        //유저가 정지상태이면 비밀번호 변경을 막는다 만약 허용할경우 비밀번호 변경으로 정지를풀리게
+        if (user.getUserStatus() == UserStatus.SUSPENDED) {
+            throw new BusinessException(ErrorCode.ACCOUNT_SUSPENDED);
+        }
+
+        //새로운 비밀번호와 비밀번호 확인이 같은지 검사한다
+        if (!request.newPassword().equals(request.confirmNewPassword())) {
+            throw new BusinessException(ErrorCode.PASSWORD_CONFIRM_MISMATCH);
+        }
+
+        //현재 비번이랑 해시비번이 같은지 확인한다 근데 로그인해서 들어온거면 이걸 굳이 할필요가 있나?
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BusinessException(ErrorCode.INVALID_PASSWORD);
+            //거부 어케하지? 걍 에러코드 던지면 되나?
+        }
+
+        //현재비번과 새로운비번이 달라야함
+        if (request.newPassword().equals(request.currentPassword())) {
+            throw new BusinessException(ErrorCode.PASSWORD_SAME_AS_OLD);
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));//해시화
+
+        //조건없이 항상 액티브-> 팬딩일때만 엑티브로
+        if (user.getUserStatus() == UserStatus.PENDING) {
+            user.setUserStatus(UserStatus.ACTIVE);//펜딩-> 엑티브로
+        }
+        user.setMustChangePassword(false);
+
+        userRepository.save(user);
+
+    }
+
+    }

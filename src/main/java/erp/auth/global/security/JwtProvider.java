@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Date;
 
 @Component
@@ -59,6 +61,31 @@ public class JwtProvider {
                 .compact();
     }
 
+    //리프레시 토큰 생성
+    public String createRefreshToken(Long userId) {
+        Date now = new Date();
+        Date expireDate = new Date(now.getTime() + refreshTokenExpireTime);
+
+        //유저아이디 를 subject로 설정하고, 토큰 타입을 "REFRESH"로 설정
+        return Jwts.builder()
+                .subject(userId.toString())
+                .claim("tokenType", "REFRESH")
+                .issuedAt(now)
+                .id(java.util.UUID.randomUUID().toString()) // 고유한 ID 생성 동시에 요청이 들어올때 동일한것이 안나오도록
+                .expiration(expireDate)
+                .signWith(key)
+                .compact();
+    }
+
+    //토큰 만료 시간 가져오기
+    public LocalDateTime getExpiry(String token) {
+        Date exp = getClaims(token).getExpiration();
+        return exp.toInstant()
+                .atZone(ZoneId.systemDefault())
+                .toLocalDateTime();
+    }
+
+    //토큰 검증
     public Claims getClaims(String token) {
         return Jwts.parser()
                 .verifyWith(key)
