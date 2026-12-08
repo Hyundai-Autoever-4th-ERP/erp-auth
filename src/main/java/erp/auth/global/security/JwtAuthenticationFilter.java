@@ -1,10 +1,11 @@
 package erp.auth.global.security;
 
+import erp.auth.global.error.ErrorCode;
+import erp.auth.global.response.ApiResponse;
+import erp.auth.user.domain.UserStatus;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.ServletRequest;
-import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.List;
@@ -24,6 +26,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
 
     private final JwtProvider jwtProvider;
+    private final ObjectMapper objectMapper;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
@@ -38,6 +41,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 Claims claims = jwtProvider.getClaims(accessToken);
                 if ("ACCESS".equals(claims.get("tokenType", String.class))) {
+                    String userStatus = claims.get("userStatus", String.class);
+
+                    if (UserStatus.SUSPENDED.name().equals(userStatus)) {
+                        writeError(response, ErrorCode.ACCOUNT_SUSPENDED);
+                        return;
+                    }
+                    if (UserStatus.PENDING.name().equals(userStatus)&&!isAllowedForPending(request)) {
+                        writeError(response, ErrorCode.PASSWORD_CHANGE_REQUIRED);
+                        return;
+                    }
+
                     String employeeNumber = claims.getSubject();
                     String role = claims.get("role", String.class);
 
@@ -51,5 +65,27 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+
     }
+
+
+    //팬딩일때 접근가능결로 설정
+    private boolean isAllowedForPending(HttpServletRequest request) {
+        String method = request.getMethod();
+        String uri = request.getRequestURI();
+        boolean changePassword = "PATCH".equals(method) &&
+                "/api/users/me/password".equals(uri);
+        boolean logout = "POST".equals(method) && "/api/auth/logout".equals(uri);
+        return changePassword || logout;
+    }
+
+    private void writeError(HttpServletResponse response, ErrorCode errorCode) throws IOException{
+        response.setStatus(errorCode.getHttpStatus().value());
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        ApiResponse<Void> body = ApiResponse.error(errorCode);
+        response.getWriter().write(objectMapper.writeValueAsString(body));
+    }
+
+
 }
