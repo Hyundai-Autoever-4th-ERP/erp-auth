@@ -45,7 +45,6 @@ public class UserService {
                 .tenancyType(request.tenancyType())
                 .tenancyCode(request.tenancyCode())
                 .userStatus(UserStatus.PENDING)
-                .mustChangePassword(true)
                 .createdAt(LocalDateTime.now())
                 .build();
 

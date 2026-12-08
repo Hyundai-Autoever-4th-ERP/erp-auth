@@ -16,12 +16,6 @@ public record LoginResponse(
         String tenancyCode,
         @JsonProperty("must_change_password") boolean mustChangePassword
 ) {
-    // 기존 로그인 화면도 동일한 변경 여부를 읽을 수 있도록 유지한다.
-    @JsonProperty("passwordChangeRequired")
-    public boolean passwordChangeRequired() {
-        return mustChangePassword;
-    }
-
     public static LoginResponse from(User user, String accessToken, String refreshToken) {
         return new LoginResponse(
                 accessToken,

@@ -18,12 +18,12 @@ class LoginResponseTest {
             "HQ_STAFF, PENDING, false, true",
             "HQ_STAFF, ACTIVE, false, false"
     })
-    void exposesPasswordRequirementUnderBothNames(Role role, UserStatus status,
+    void usesErdNameForPasswordRequirement(Role role, UserStatus status,
                                                    boolean flag, boolean expected) {
         var user = User.builder().role(role).userStatus(status).mustChangePassword(flag).build();
         var json = JsonMapper.builder().build().valueToTree(LoginResponse.from(user, "access", "refresh"));
 
         assertThat(json.required("must_change_password").booleanValue()).isEqualTo(expected);
-        assertThat(json.required("passwordChangeRequired").booleanValue()).isEqualTo(expected);
+        assertThat(json.has("passwordChangeRequired")).isFalse();
     }
 }
