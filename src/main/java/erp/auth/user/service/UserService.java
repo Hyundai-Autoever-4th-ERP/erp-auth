@@ -8,6 +8,7 @@ import erp.auth.user.domain.UserStatus;
 import erp.auth.user.dto.PasswordChangeRequest;
 import erp.auth.user.dto.UserCreateRequest;
 import erp.auth.user.dto.UserCreateResponse;
+import erp.auth.user.dto.UserResponse;
 import erp.auth.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -109,5 +110,13 @@ public class UserService {
         return UserCreateResponse.of(user, temp);
 
 
+    }
+
+    //유저 상세조회
+    @Transactional(readOnly = true)
+    public UserResponse getUser(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        return UserResponse.of(user);
     }
 }
