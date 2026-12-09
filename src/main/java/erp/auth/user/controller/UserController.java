@@ -5,10 +5,7 @@ import erp.auth.global.response.ApiResponse;
 import erp.auth.user.domain.Role;
 import erp.auth.user.domain.TenancyType;
 import erp.auth.user.domain.UserStatus;
-import erp.auth.user.dto.PasswordChangeRequest;
-import erp.auth.user.dto.UserCreateRequest;
-import erp.auth.user.dto.UserCreateResponse;
-import erp.auth.user.dto.UserResponse;
+import erp.auth.user.dto.*;
 import erp.auth.user.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +17,8 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
 
 @RestController
 @RequiredArgsConstructor
@@ -70,6 +69,16 @@ public class UserController {
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)Pageable pageable) {
         return ApiResponse.success(userService.getUsers(search, role, tenancyType, userStatus, pageable));
 
+    }
+
+    //사용자 정보수정
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/api/users/{id}")
+    public ApiResponse<UserResponse> updateUser(
+            @PathVariable Long id,
+            @RequestBody UserUpdateRequest request
+    ) {
+        return ApiResponse.success(userService.updateUser(id, request));
     }
 
 }

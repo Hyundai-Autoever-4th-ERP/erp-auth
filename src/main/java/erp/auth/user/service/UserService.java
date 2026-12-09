@@ -7,10 +7,7 @@ import erp.auth.user.domain.Role;
 import erp.auth.user.domain.TenancyType;
 import erp.auth.user.domain.User;
 import erp.auth.user.domain.UserStatus;
-import erp.auth.user.dto.PasswordChangeRequest;
-import erp.auth.user.dto.UserCreateRequest;
-import erp.auth.user.dto.UserCreateResponse;
-import erp.auth.user.dto.UserResponse;
+import erp.auth.user.dto.*;
 import erp.auth.user.repository.UserRepository;
 import erp.auth.user.repository.UserSpecification;
 import lombok.RequiredArgsConstructor;
@@ -100,7 +97,7 @@ public class UserService {
             user.setUserStatus(UserStatus.ACTIVE);//펜딩-> 엑티브로
         }
         user.setMustChangePassword(false);
-        user.setPasswordChangedAt(LocalDateTime.now());//비밀번호 변경시
+        user.setPasswordChangedAt(LocalDateTime.now());//비밀번호 변경유
 
         userRepository.save(user);
 
@@ -132,7 +129,7 @@ public class UserService {
     }
 
     //유저 전체조회
-    @Transactional
+    @Transactional(readOnly = true)
     public Page<UserResponse> getUsers(String search, Role role, TenancyType tenancyType, UserStatus userStatus, Pageable pageable) {
         Specification<User> spec = Specification
                 .where(UserSpecification.searchLike(search))
@@ -142,5 +139,22 @@ public class UserService {
 
         return userRepository.findAll(spec, pageable)
                 .map(UserResponse::of);
+    }
+
+    //유저 정보수정
+    @Transactional
+    public UserResponse updateUser(Long id, UserUpdateRequest request) {
+        User user = userRepository.findById(id)
+                .orElseThrow(()-> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        //patch이기 때문에 널인것을 확인해야 한다
+        //널인지 아닌지를 각각 판단을 해야한다
+        if (request.name() != null) user.setName(request.name());
+        if (request.position() != null) user.setPosition(request.position());
+        if (request.tenancyCode() != null) user.setTenancyCode(request.tenancyCode());
+        if (request.tenancyType() != null) user.setTenancyType(request.tenancyType());
+        if (request.role() != null) user.setRole(request.role());
+
+        return UserResponse.of(user);
     }
 }
