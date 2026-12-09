@@ -2,6 +2,9 @@ package erp.auth.user.controller;
 
 
 import erp.auth.global.response.ApiResponse;
+import erp.auth.user.domain.Role;
+import erp.auth.user.domain.TenancyType;
+import erp.auth.user.domain.UserStatus;
 import erp.auth.user.dto.PasswordChangeRequest;
 import erp.auth.user.dto.UserCreateRequest;
 import erp.auth.user.dto.UserCreateResponse;
@@ -9,6 +12,11 @@ import erp.auth.user.dto.UserResponse;
 import erp.auth.user.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -48,6 +56,20 @@ public class UserController {
     @GetMapping("/api/users/{id}")
     public ApiResponse<UserResponse> getUser(@PathVariable Long id) {
         return ApiResponse.success(userService.getUser(id));
+    }
+
+    //사용자 목록조회 관리자만 가능
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/api/users")
+    public ApiResponse<Page<UserResponse>> getUsers(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Role role,
+            @RequestParam(required = false) TenancyType tenancyType,
+            @RequestParam(required = false) UserStatus userStatus,
+            @ParameterObject
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)Pageable pageable) {
+        return ApiResponse.success(userService.getUsers(search, role, tenancyType, userStatus, pageable));
+
     }
 
 }

@@ -3,6 +3,8 @@ package erp.auth.user.service;
 import erp.auth.global.error.BusinessException;
 import erp.auth.global.error.ErrorCode;
 import erp.auth.global.util.TempPasswordGenerator;
+import erp.auth.user.domain.Role;
+import erp.auth.user.domain.TenancyType;
 import erp.auth.user.domain.User;
 import erp.auth.user.domain.UserStatus;
 import erp.auth.user.dto.PasswordChangeRequest;
@@ -10,13 +12,21 @@ import erp.auth.user.dto.UserCreateRequest;
 import erp.auth.user.dto.UserCreateResponse;
 import erp.auth.user.dto.UserResponse;
 import erp.auth.user.repository.UserRepository;
+import erp.auth.user.repository.UserSpecification;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.data.autoconfigure.web.DataWebProperties;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.PutMapping;
 
 import java.time.LocalDateTime;
 
@@ -118,5 +128,18 @@ public class UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
         return UserResponse.of(user);
+    }
+
+    //유저 전체조회
+    @Transactional
+    public Page<UserResponse> getUsers(String search, Role role, TenancyType tenancyType, UserStatus userStatus, Pageable pageable) {
+        Specification<User> spec = Specification
+                .where(UserSpecification.searchLike(search))
+                .and(UserSpecification.roleEq(role))
+                .and(UserSpecification.tenancyTypeEq(tenancyType))
+                .and(UserSpecification.userStatusEq(userStatus));
+
+        return userRepository.findAll(spec, pageable)
+                .map(UserResponse::of);
     }
 }
