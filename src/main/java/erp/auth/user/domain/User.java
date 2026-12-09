@@ -24,6 +24,10 @@ public class User {
 
     private String email;
 
+    private LocalDateTime lastLoginAt;
+    private LocalDateTime passwordChangedAt;
+    private LocalDateTime currentLoginAt;
+
     private String position;
 
     @Enumerated(EnumType.STRING)

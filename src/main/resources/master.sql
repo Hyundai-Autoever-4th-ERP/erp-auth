@@ -26,6 +26,9 @@ CREATE TABLE IF NOT EXISTS refresh_token (
 -- 기존 계정은 실제 사내 이메일이 확인될 때까지 NULL 허용
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(40);;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT false;;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS current_login_at TIMESTAMP;;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMP;;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMP;;
 
 -- Migrate existing local and shared databases before inserting missing users.
 DO $migration$

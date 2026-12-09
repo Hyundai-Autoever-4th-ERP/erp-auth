@@ -46,6 +46,11 @@ public class AuthService {
             throw new BusinessException(ErrorCode.ACCOUNT_SUSPENDED);//계정 정지 상태일 경우 예외 처리
         }
 
+
+        //마지막로그인을 쉬프트 방식으로 구현
+        user.setLastLoginAt(user.getCurrentLoginAt());
+        user.setCurrentLoginAt(LocalDateTime.now());
+
         String accessToken = jwtProvider.createAccessToken(
                 user.getName(),
                 user.getEmployeeNumber(),

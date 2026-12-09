@@ -100,6 +100,7 @@ public class UserService {
             user.setUserStatus(UserStatus.ACTIVE);//펜딩-> 엑티브로
         }
         user.setMustChangePassword(false);
+        user.setPasswordChangedAt(LocalDateTime.now());//비밀번호 변경시
 
         userRepository.save(user);
 

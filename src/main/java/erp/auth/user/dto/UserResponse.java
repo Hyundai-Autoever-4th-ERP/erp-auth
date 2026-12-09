@@ -17,6 +17,8 @@ public record UserResponse(
         String tenancyCode,
         UserStatus userStatus,
         LocalDateTime createdAt,
+        LocalDateTime passwordChangedAt,
+        LocalDateTime lastLoginAt,
         String email
 ) {
     public static UserResponse of(User user) {
@@ -30,6 +32,8 @@ public record UserResponse(
                user.getTenancyCode(),
                user.getUserStatus(),
                user.getCreatedAt(),
+               user.getPasswordChangedAt(),
+               user.getLastLoginAt(),
                user.getEmail()
        );
 
