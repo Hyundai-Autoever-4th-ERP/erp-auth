@@ -42,7 +42,8 @@ public class JwtProvider {
                                     Role role,
                                     TenancyType tenancyType,
                                     String tenancyCode,
-                                    UserStatus userStatus
+                                    UserStatus userStatus,
+                                    boolean mustChangePassword
                                     ) {
         Date now = new Date();
         Date expireDate = new Date(now.getTime() + accessTokenExpireTime);
@@ -54,6 +55,7 @@ public class JwtProvider {
                 .claim("tenancyType", tenancyType)
                 .claim("tenancyCode", tenancyCode)
                 .claim("userStatus", userStatus)
+                .claim("mustChangePassword", mustChangePassword)
                 .claim("tokenType", "ACCESS")
                 .issuedAt(now)
                 .expiration(expireDate)

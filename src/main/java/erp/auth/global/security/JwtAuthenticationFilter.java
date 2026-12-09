@@ -47,10 +47,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         writeError(response, ErrorCode.ACCOUNT_SUSPENDED);
                         return;
                     }
-                    if (UserStatus.PENDING.name().equals(userStatus)&&!isAllowedForPending(request)) {
+
+                    //비밀번호변경이 트루이면 무조건 비밀번호변경 페이지만 가도록 설정
+                    Boolean mustChangePassword = claims.get("mustChangePassword", Boolean.class);
+                    if (Boolean.TRUE.equals(mustChangePassword) && !isAllowedForPending(request)) {
                         writeError(response, ErrorCode.PASSWORD_CHANGE_REQUIRED);
-                        return;
+                           return;
                     }
+
+
+                    //팬딩일때 비밀번호변경으로 가도록 설정에서 교체 12/9
+//                    if (UserStatus.PENDING.name().equals(userStatus)&&!isAllowedForPending(request)) {
+//                        writeError(response, ErrorCode.PASSWORD_CHANGE_REQUIRED);
+//                        return;
+//                    }
 
                     String employeeNumber = claims.getSubject();
                     String role = claims.get("role", String.class);

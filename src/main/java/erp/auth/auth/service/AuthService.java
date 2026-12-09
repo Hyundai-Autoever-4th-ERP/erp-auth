@@ -57,7 +57,8 @@ public class AuthService {
                 user.getRole(),
                 user.getTenancyType(),
                 user.getTenancyCode(),
-                user.getUserStatus()
+                user.getUserStatus(),
+                user.isMustChangePassword()
         );
         // RefreshToken 생성
         String refreshToken = jwtProvider.createRefreshToken(
@@ -117,7 +118,8 @@ public class AuthService {
                 user.getRole(),
                 user.getTenancyType(),
                 user.getTenancyCode(),
-                user.getUserStatus()
+                user.getUserStatus(),
+                user.isMustChangePassword()
         );
 
         //보내줌

@@ -36,6 +36,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
 
 
+    //사용자 등록
     public UserCreateResponse register(UserCreateRequest request) {
         //사번 중복 체크
         if (userRepository.existsByEmployeeNumber(request.employeeNumber())) {
@@ -54,6 +55,7 @@ public class UserService {
                 .tenancyType(request.tenancyType())
                 .tenancyCode(request.tenancyCode())
                 .userStatus(UserStatus.PENDING)
+                .mustChangePassword(true)
                 .createdAt(LocalDateTime.now())
                 .build();
 
