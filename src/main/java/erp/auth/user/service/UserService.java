@@ -157,4 +157,17 @@ public class UserService {
 
         return UserResponse.of(user);
     }
+
+    //사용자 상태 변경
+    @Transactional
+    public UserResponse updateStatus(Long id, UserStatusUpdateRequest request) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        user.setUserStatus(request.userStatus());
+
+
+        return UserResponse.of(user);
+
+    }
 }

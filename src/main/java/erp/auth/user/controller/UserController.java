@@ -81,4 +81,15 @@ public class UserController {
         return ApiResponse.success(userService.updateUser(id, request));
     }
 
+    //사용자 상태 변경
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/api/users/{id}/status")
+    public ApiResponse<UserResponse> updateStatus(
+            @PathVariable Long id,
+            @Valid@RequestBody UserStatusUpdateRequest request //추후에 정지사유 같은게 넣을수도있음
+    ) {
+        return ApiResponse.success(userService.updateStatus(id, request));
+    }
+
+
 }
