@@ -166,6 +166,12 @@ public class UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
+
+        // 명세(p103): 상태 변경은 활성·정지만 허용
+        if (request.userStatus() != UserStatus.ACTIVE
+                && request.userStatus() != UserStatus.SUSPENDED) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);  // 400
+        }
         user.setUserStatus(request.userStatus());
 
 

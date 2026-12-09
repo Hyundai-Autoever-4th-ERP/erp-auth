@@ -48,8 +48,9 @@ public class AuthService {
 
 
         //마지막로그인을 쉬프트 방식으로 구현
-        user.setLastLoginAt(user.getCurrentLoginAt());
-        user.setCurrentLoginAt(LocalDateTime.now());
+        //엔티티 더티체킹(전체행 UPDATE)은 동시 관리자 변경을 옛 스냅샷으로 덮어쓸 수 있어,
+        //로그인 시각 두 컬럼만 콕 집어 갱신하는 전용 UPDATE로 처리한다.
+        userRepository.shiftLoginAt(user.getId(), LocalDateTime.now());
 
         String accessToken = jwtProvider.createAccessToken(
                 user.getName(),
@@ -58,7 +59,7 @@ public class AuthService {
                 user.getTenancyType(),
                 user.getTenancyCode(),
                 user.getUserStatus(),
-                user.isMustChangePassword()
+                user.isPasswordChangeRequired()
         );
         // RefreshToken 생성
         String refreshToken = jwtProvider.createRefreshToken(
@@ -119,7 +120,7 @@ public class AuthService {
                 user.getTenancyType(),
                 user.getTenancyCode(),
                 user.getUserStatus(),
-                user.isMustChangePassword()
+                user.isPasswordChangeRequired()
         );
 
         //보내줌
