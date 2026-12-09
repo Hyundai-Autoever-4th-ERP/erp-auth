@@ -3,18 +3,27 @@ package erp.auth.user.service;
 import erp.auth.global.error.BusinessException;
 import erp.auth.global.error.ErrorCode;
 import erp.auth.global.util.TempPasswordGenerator;
+import erp.auth.user.domain.Role;
+import erp.auth.user.domain.TenancyType;
 import erp.auth.user.domain.User;
 import erp.auth.user.domain.UserStatus;
-import erp.auth.user.dto.PasswordChangeRequest;
-import erp.auth.user.dto.UserCreateRequest;
-import erp.auth.user.dto.UserCreateResponse;
+import erp.auth.user.dto.*;
 import erp.auth.user.repository.UserRepository;
+import erp.auth.user.repository.UserSpecification;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.data.autoconfigure.web.DataWebProperties;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.PutMapping;
 
 import java.time.LocalDateTime;
 
@@ -27,6 +36,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
 
 
+    //사용자 등록
     public UserCreateResponse register(UserCreateRequest request) {
         //사번 중복 체크
         if (userRepository.existsByEmployeeNumber(request.employeeNumber())) {
@@ -45,6 +55,7 @@ public class UserService {
                 .tenancyType(request.tenancyType())
                 .tenancyCode(request.tenancyCode())
                 .userStatus(UserStatus.PENDING)
+                .mustChangePassword(true)
                 .createdAt(LocalDateTime.now())
                 .build();
 
@@ -88,9 +99,83 @@ public class UserService {
             user.setUserStatus(UserStatus.ACTIVE);//펜딩-> 엑티브로
         }
         user.setMustChangePassword(false);
+        user.setPasswordChangedAt(LocalDateTime.now());//비밀번호 변경유
 
         userRepository.save(user);
 
     }
 
+    //비밀번호 초기화
+    @Transactional
+    public UserCreateResponse resetPassword(Long id){
+        User user = userRepository.findById(id)
+                .orElseThrow(()-> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        String temp = TempPasswordGenerator.generate();//새로운 비밀번호 생성
+
+        user.setPasswordHash(passwordEncoder.encode(temp));
+        user.setMustChangePassword(true);//비밀번호 변경 필요
+        userRepository.save(user);
+
+        return UserCreateResponse.of(user, temp);
+
+
     }
+
+    //유저 상세조회
+    @Transactional(readOnly = true)
+    public UserResponse getUser(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        return UserResponse.of(user);
+    }
+
+    //유저 전체조회
+    @Transactional(readOnly = true)
+    public Page<UserResponse> getUsers(String search, Role role, TenancyType tenancyType, UserStatus userStatus, Pageable pageable) {
+        Specification<User> spec = Specification
+                .where(UserSpecification.searchLike(search))
+                .and(UserSpecification.roleEq(role))
+                .and(UserSpecification.tenancyTypeEq(tenancyType))
+                .and(UserSpecification.userStatusEq(userStatus));
+
+        return userRepository.findAll(spec, pageable)
+                .map(UserResponse::of);
+    }
+
+    //유저 정보수정
+    @Transactional
+    public UserResponse updateUser(Long id, UserUpdateRequest request) {
+        User user = userRepository.findById(id)
+                .orElseThrow(()-> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        //patch이기 때문에 널인것을 확인해야 한다
+        //널인지 아닌지를 각각 판단을 해야한다
+        if (request.name() != null) user.setName(request.name());
+        if (request.position() != null) user.setPosition(request.position());
+        if (request.tenancyCode() != null) user.setTenancyCode(request.tenancyCode());
+        if (request.tenancyType() != null) user.setTenancyType(request.tenancyType());
+        if (request.role() != null) user.setRole(request.role());
+
+        return UserResponse.of(user);
+    }
+
+    //사용자 상태 변경
+    @Transactional
+    public UserResponse updateStatus(Long id, UserStatusUpdateRequest request) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+
+        // 명세(p103): 상태 변경은 활성·정지만 허용
+        if (request.userStatus() != UserStatus.ACTIVE
+                && request.userStatus() != UserStatus.SUSPENDED) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);  // 400
+        }
+        user.setUserStatus(request.userStatus());
+
+
+        return UserResponse.of(user);
+
+    }
+}

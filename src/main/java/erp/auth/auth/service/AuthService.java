@@ -46,13 +46,20 @@ public class AuthService {
             throw new BusinessException(ErrorCode.ACCOUNT_SUSPENDED);//계정 정지 상태일 경우 예외 처리
         }
 
+
+        //마지막로그인을 쉬프트 방식으로 구현
+        //엔티티 더티체킹(전체행 UPDATE)은 동시 관리자 변경을 옛 스냅샷으로 덮어쓸 수 있어,
+        //로그인 시각 두 컬럼만 콕 집어 갱신하는 전용 UPDATE로 처리한다.
+        userRepository.shiftLoginAt(user.getId(), LocalDateTime.now());
+
         String accessToken = jwtProvider.createAccessToken(
                 user.getName(),
                 user.getEmployeeNumber(),
                 user.getRole(),
                 user.getTenancyType(),
                 user.getTenancyCode(),
-                user.getUserStatus()
+                user.getUserStatus(),
+                user.isPasswordChangeRequired()
         );
         // RefreshToken 생성
         String refreshToken = jwtProvider.createRefreshToken(
@@ -64,13 +71,8 @@ public class AuthService {
 
 
 
-        // RefreshToken 저장(있으면 갱신, 없으면 새로 생성)
-        RefreshToken existing = refreshTokenRepository.findByUserId(user.getId());
-        if (existing != null) {
-            existing.updateToken(refreshTokenHash, refreshTokenExpiry);// 기존 토큰이 존재하면 갱신
-        } else {
-            refreshTokenRepository.save(new RefreshToken(refreshTokenHash, user.getId(), refreshTokenExpiry));
-        }
+        // RefreshToken 저장(있으면 갱신, 없으면 새로 생성)-> upsert로 구현함
+        refreshTokenRepository.upsert(user.getId(), refreshTokenHash, refreshTokenExpiry);
 
         return LoginResponse.from(user, accessToken, refreshToken);
     }
@@ -117,13 +119,24 @@ public class AuthService {
                 user.getRole(),
                 user.getTenancyType(),
                 user.getTenancyCode(),
-                user.getUserStatus()
+                user.getUserStatus(),
+                user.isPasswordChangeRequired()
         );
 
         //보내줌
         return new RefreshResponse(newAccessToken);
 
 
+
+    }
+
+    //로그아웃
+    @Transactional
+    public void logout(String employeeNumber) {
+        User user = userRepository.findByEmployeeNumber(employeeNumber)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR));
+        //로그아웃은 인증된 api호출이므로 로그아웃이 안된다면 서버문제라고 판단
+        refreshTokenRepository.deleteByUserId(user.getId());
 
     }
 }
