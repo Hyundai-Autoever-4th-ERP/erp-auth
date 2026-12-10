@@ -91,5 +91,13 @@ public class UserController {
         return ApiResponse.success(userService.updateStatus(id, request));
     }
 
+    //내정보 조회
+    @GetMapping("/api/users/me")
+    public ApiResponse<UserResponse> getMe(
+            Authentication authentication
+    ) {
+        return ApiResponse.success(userService.getMyInfo(authentication.getName()));
+    }
+
 
 }

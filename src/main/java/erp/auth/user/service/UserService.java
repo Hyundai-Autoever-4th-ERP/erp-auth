@@ -178,4 +178,13 @@ public class UserService {
         return UserResponse.of(user);
 
     }
+
+    //내정보 조회
+    @Transactional(readOnly = true)
+    public UserResponse getMyInfo(String employeeNumber) {
+        User user = userRepository.findByEmployeeNumber(employeeNumber)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        return UserResponse.of(user);
+    }
 }
