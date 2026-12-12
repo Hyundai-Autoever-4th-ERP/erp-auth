@@ -5,6 +5,7 @@ import erp.auth.auth.dto.LoginRequest;
 import erp.auth.auth.dto.LoginResponse;
 import erp.auth.auth.dto.RefreshRequest;
 import erp.auth.auth.dto.RefreshResponse;
+import erp.auth.auth.repository.LoginAttemptStore;
 import erp.auth.auth.repository.RefreshTokenStore;
 import erp.auth.global.error.BusinessException;
 import erp.auth.global.error.ErrorCode;
@@ -28,6 +29,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
     private final RefreshTokenStore refreshTokenStore;
+    private final LoginAttemptStore loginAttemptStore;
 
     // 로그인 처리
     @Transactional
@@ -35,8 +37,22 @@ public class AuthService {
         User user = userRepository.findByEmployeeNumber(request.employeeNumber())
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_CREDENTIALS));//사번이 존재하지 않을 경우 예외 처리
 
+
+        //비밀번호 틀림으로인한 계정 잠금 상태인지 확인
+        if (loginAttemptStore.isLocked(user.getId())) {
+            throw new BusinessException(ErrorCode.ACCOUNT_LOCKED);
+        }
+
+        //비밀번호가 틀릴경우 카운트시작
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);//비밀번호가 일치하지 않을 경우 예외 처리
+            long fails = loginAttemptStore.recordFailure(user.getId());
+            if (fails >= 5) {
+                throw new BusinessException(ErrorCode.ACCOUNT_LOCKED);
+            } else {
+                throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);//비밀번호가 일치하지 않을 경우 예외 처리
+            }
+
+
         }
 
         if (user.getUserStatus() == UserStatus.SUSPENDED) {
@@ -44,10 +60,15 @@ public class AuthService {
         }
 
 
+
+
         //마지막로그인을 쉬프트 방식으로 구현
         //엔티티 더티체킹(전체행 UPDATE)은 동시 관리자 변경을 옛 스냅샷으로 덮어쓸 수 있어,
         //로그인 시각 두 컬럼만 콕 집어 갱신하는 전용 UPDATE로 처리한다.
         userRepository.shiftLoginAt(user.getId(), LocalDateTime.now());
+
+        //비밀번호 잠금 리셋
+        loginAttemptStore.reset(user.getId());
 
         String accessToken = jwtProvider.createAccessToken(
                 user.getName(),
