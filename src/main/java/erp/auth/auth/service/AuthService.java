@@ -93,7 +93,9 @@ public class AuthService {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
 
+        //널은 아니지만 해시가 일치하지 않는다? 유효하지만 해시는 다르므로 전에 쓰던것이 탈취당한 것이라고 생각 테이블에서 삭제해준다
         if (!TokenHasher.sha256(request.refreshToken()).equals(storedHash)) {
+            refreshTokenStore.delete(userId);
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
         //유저 아이디로 유저 찾아옴
@@ -116,8 +118,17 @@ public class AuthService {
                 user.isPasswordChangeRequired()
         );
 
+        //RTR적용 새로운 리프레시토큰 발급
+        String newRefreshToken = jwtProvider.createRefreshToken(
+                user.getId()
+        );
+        String newrefreshTokenHash = TokenHasher.sha256(newRefreshToken);
+
+        refreshTokenStore.save(userId, newrefreshTokenHash, jwtProvider.getRefreshTokenTtl());
+
+
         //보내줌
-        return new RefreshResponse(newAccessToken);
+        return new RefreshResponse(newAccessToken, newRefreshToken);
 
 
 
