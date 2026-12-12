@@ -1,12 +1,11 @@
 package erp.auth.auth.service;
 
 
-import erp.auth.auth.domain.RefreshToken;
 import erp.auth.auth.dto.LoginRequest;
 import erp.auth.auth.dto.LoginResponse;
 import erp.auth.auth.dto.RefreshRequest;
 import erp.auth.auth.dto.RefreshResponse;
-import erp.auth.auth.repository.RefreshTokenRepository;
+import erp.auth.auth.repository.RefreshTokenStore;
 import erp.auth.global.error.BusinessException;
 import erp.auth.global.error.ErrorCode;
 import erp.auth.global.security.JwtProvider;
@@ -16,11 +15,9 @@ import erp.auth.user.domain.UserStatus;
 import erp.auth.user.repository.UserRepository;
 import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 
@@ -30,7 +27,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
-    private final RefreshTokenRepository refreshTokenRepository;
+    private final RefreshTokenStore refreshTokenStore;
 
     // 로그인 처리
     @Transactional
@@ -65,14 +62,10 @@ public class AuthService {
         String refreshToken = jwtProvider.createRefreshToken(
                 user.getId()
         );
-        LocalDateTime refreshTokenExpiry = jwtProvider.getExpiry(refreshToken);
-
         String refreshTokenHash = TokenHasher.sha256(refreshToken);
 
-
-
-        // RefreshToken 저장(있으면 갱신, 없으면 새로 생성)-> upsert로 구현함
-        refreshTokenRepository.upsert(user.getId(), refreshTokenHash, refreshTokenExpiry);
+        //리프레시토큰 레디스에 저장 (TTL 지나면 자동 삭제)
+        refreshTokenStore.save(user.getId(), refreshTokenHash, jwtProvider.getRefreshTokenTtl());
 
         return LoginResponse.from(user, accessToken, refreshToken);
     }
@@ -94,15 +87,15 @@ public class AuthService {
 
         Long userId = Long.parseLong(claims.getSubject());//파싱해서 유저 아이디 가져옴
 
-        RefreshToken stored = refreshTokenRepository.findByUserId(userId);// 유저아이디로 토큰 가져옴
-        if (stored == null) { //유저아이디로 조회했을때 없으면 에러 날림
+        //레디스에서 저장된 리프레시 토큰 해시 조회 (없으면 만료/로그아웃/위조)
+        String storedHash = refreshTokenStore.find(userId);
+        if (storedHash == null) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
 
-        if (!TokenHasher.sha256(request.refreshToken()).equals(stored.getToken())) {
+        if (!TokenHasher.sha256(request.refreshToken()).equals(storedHash)) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
-
         //유저 아이디로 유저 찾아옴
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_TOKEN));
@@ -136,8 +129,8 @@ public class AuthService {
         User user = userRepository.findByEmployeeNumber(employeeNumber)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR));
         //로그아웃은 인증된 api호출이므로 로그아웃이 안된다면 서버문제라고 판단
-        refreshTokenRepository.deleteByUserId(user.getId());
-
+        //레디스에서 리프레시 토큰 삭제 -> 재발급 불가
+        refreshTokenStore.delete(user.getId());
     }
 }
 
