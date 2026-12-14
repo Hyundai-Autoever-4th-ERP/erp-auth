@@ -1,5 +1,7 @@
 package erp.auth.user.service;
 
+import erp.auth.auth.repository.AccessBlocklistStore;
+import erp.auth.auth.repository.RefreshTokenStore;
 import erp.auth.global.error.BusinessException;
 import erp.auth.global.error.ErrorCode;
 import erp.auth.global.util.TempPasswordGenerator;
@@ -34,6 +36,9 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenStore refreshTokenStore;
+    private final AccessBlocklistStore accessBlocklistStore;
+
 
 
     //사용자 등록
@@ -116,6 +121,7 @@ public class UserService {
         user.setPasswordHash(passwordEncoder.encode(temp));
         user.setMustChangePassword(true);//비밀번호 변경 필요
         userRepository.save(user);
+        refreshTokenStore.delete(id);
 
         return UserCreateResponse.of(user, temp);
 
@@ -175,6 +181,12 @@ public class UserService {
             throw new BusinessException(ErrorCode.INVALID_INPUT);  // 400
         }
         user.setUserStatus(request.userStatus());
+        if (request.userStatus() == UserStatus.SUSPENDED) {
+            refreshTokenStore.delete(id);
+            accessBlocklistStore.block(user.getEmployeeNumber());//정지 테이블에 올리기
+        } else {
+            accessBlocklistStore.unblock(user.getEmployeeNumber());
+        }
 
 
         return UserResponse.of(user);
