@@ -145,7 +145,13 @@ public class AuthService {
         );
         String newrefreshTokenHash = TokenHasher.sha256(newRefreshToken);
 
-        refreshTokenStore.save(userId, newrefreshTokenHash, jwtProvider.getRefreshTokenTtl());
+        boolean won = refreshTokenStore.rotate(userId, storedHash, newrefreshTokenHash, jwtProvider.getRefreshTokenTtl());
+
+        if (!won) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
+
+//        refreshTokenStore.save(userId, newrefreshTokenHash, jwtProvider.getRefreshTokenTtl());
 
 
         //보내줌
