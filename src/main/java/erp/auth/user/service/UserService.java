@@ -157,6 +157,8 @@ public class UserService {
         if (request.tenancyType() != null) user.setTenancyType(request.tenancyType());
         if (request.role() != null) user.setRole(request.role());
 
+        // 패치 적용된 "최종 상태"로 정합성 검증
+        validateTenancy(user.getTenancyType(), user.getTenancyCode());
         return UserResponse.of(user);
     }
 
@@ -186,5 +188,13 @@ public class UserService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
         return UserResponse.of(user);
+    }
+
+    private void validateTenancy(TenancyType type, String code) {
+        boolean ok = switch (type) {
+            case HQ     -> "HQ".equals(code);
+            case BRANCH -> code != null && code.matches("WH-BR-[0-9]+");
+        };
+        if (!ok) throw new BusinessException(ErrorCode.INVALID_INPUT);  // 400
     }
 }

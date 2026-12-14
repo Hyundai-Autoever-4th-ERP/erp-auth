@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
@@ -96,6 +97,10 @@ public class JwtProvider {
                 .getPayload();
     }
 
+    // JwtProvider.java 에 추가
+    public Duration getRefreshTokenTtl() {
+        return Duration.ofMillis(refreshTokenExpireTime);
+    }
 
 
 
