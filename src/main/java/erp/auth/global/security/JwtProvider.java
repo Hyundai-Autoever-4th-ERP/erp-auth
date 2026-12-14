@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
@@ -42,7 +43,8 @@ public class JwtProvider {
                                     Role role,
                                     TenancyType tenancyType,
                                     String tenancyCode,
-                                    UserStatus userStatus
+                                    UserStatus userStatus,
+                                    boolean mustChangePassword
                                     ) {
         Date now = new Date();
         Date expireDate = new Date(now.getTime() + accessTokenExpireTime);
@@ -54,6 +56,7 @@ public class JwtProvider {
                 .claim("tenancyType", tenancyType)
                 .claim("tenancyCode", tenancyCode)
                 .claim("userStatus", userStatus)
+                .claim("mustChangePassword", mustChangePassword)
                 .claim("tokenType", "ACCESS")
                 .issuedAt(now)
                 .expiration(expireDate)
@@ -94,6 +97,10 @@ public class JwtProvider {
                 .getPayload();
     }
 
+    // JwtProvider.java 에 추가
+    public Duration getRefreshTokenTtl() {
+        return Duration.ofMillis(refreshTokenExpireTime);
+    }
 
 
 
