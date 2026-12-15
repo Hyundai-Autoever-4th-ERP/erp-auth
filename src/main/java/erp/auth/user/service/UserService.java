@@ -1,5 +1,6 @@
 package erp.auth.user.service;
 
+import erp.auth.auth.repository.RefreshTokenStore;
 import erp.auth.global.error.BusinessException;
 import erp.auth.global.error.ErrorCode;
 import erp.auth.global.util.TempPasswordGenerator;
@@ -34,6 +35,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenStore refreshTokenStore;
 
 
     //사용자 등록
@@ -117,6 +119,8 @@ public class UserService {
         user.setMustChangePassword(true);//비밀번호 변경 필요
         userRepository.save(user);
 
+        refreshTokenStore.delete(id);//RT 폐기 → 기존 세션 재발급 차단
+
         return UserCreateResponse.of(user, temp);
 
 
@@ -176,6 +180,9 @@ public class UserService {
         }
         user.setUserStatus(request.userStatus());
 
+        if (request.userStatus() == UserStatus.SUSPENDED) {
+            refreshTokenStore.delete(id);//정지 시 RT 폐기
+        }
 
         return UserResponse.of(user);
 
