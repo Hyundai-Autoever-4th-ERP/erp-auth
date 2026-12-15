@@ -1,6 +1,5 @@
 package erp.auth.global.security;
 
-import erp.auth.auth.repository.AccessBlocklistStore;
 import erp.auth.global.error.ErrorCode;
 import erp.auth.global.response.ApiResponse;
 import erp.auth.user.domain.UserStatus;
@@ -28,7 +27,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtProvider jwtProvider;
     private final ObjectMapper objectMapper;
-    private final AccessBlocklistStore accessBlocklistStore;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
@@ -47,12 +45,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     String userStatus = claims.get("userStatus", String.class);
 
                     if (UserStatus.SUSPENDED.name().equals(userStatus)) {
-                        writeError(response, ErrorCode.ACCOUNT_SUSPENDED);
-                        return;
-                    }
-                    // 정지자가 하나라도 있을 때만 Redis 조회
-                    if (accessBlocklistStore.anyBlocked()
-                            && accessBlocklistStore.isBlocked(employeeNumber)) {
                         writeError(response, ErrorCode.ACCOUNT_SUSPENDED);
                         return;
                     }

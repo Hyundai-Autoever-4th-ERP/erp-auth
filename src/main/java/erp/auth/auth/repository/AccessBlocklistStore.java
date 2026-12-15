@@ -1,18 +1,15 @@
 package erp.auth.auth.repository;
 
-import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @Component
 public class AccessBlocklistStore {
     private final StringRedisTemplate redisTemplate;
     private final Duration ttl;
-    private final AtomicInteger blockedCount = new AtomicInteger(0);
 
     public AccessBlocklistStore(
             StringRedisTemplate redisTemplate,
@@ -22,24 +19,12 @@ public class AccessBlocklistStore {
         this.ttl = Duration.ofMillis(accessTtlMillis);
     }
 
+    // 정지된 사용자를 Redis에 등록 (조회·차단은 게이트웨이에서 수행)
     public void block(String employeeNumber) {
-        Boolean isNew = redisTemplate.opsForValue()
-                .setIfAbsent("blocked:" + employeeNumber, "1", ttl);
-        if (Boolean.TRUE.equals(isNew)) blockedCount.incrementAndGet();
+        redisTemplate.opsForValue().set("blocked:" + employeeNumber, "1", ttl);
     }
 
     public void unblock(String employeeNumber) {
-        Boolean removed = redisTemplate.delete("blocked:" + employeeNumber);
-        if (Boolean.TRUE.equals(removed)) blockedCount.decrementAndGet();
+        redisTemplate.delete("blocked:" + employeeNumber);
     }
-
-    public boolean anyBlocked() {
-        return blockedCount.get()>0;
-    }
-
-    public boolean isBlocked(String employeeNumber) {
-        return Boolean.TRUE.equals(redisTemplate.hasKey("blocked:" + employeeNumber));
-    }
-
-
 }
