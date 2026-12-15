@@ -1,8 +1,10 @@
 package erp.auth.user.repository;
 
 import erp.auth.user.domain.User;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,6 +17,11 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
     Optional<User> findByEmployeeNumber(String employeeNumber);
     boolean existsByEmployeeNumber(String employeeNumber);
+
+    // 같은 계정의 정지와 해제가 동시에 들어와도 DB와 Redis에 같은 순서로 반영한다.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :id")
+    Optional<User> findByIdForStatusUpdate(@Param("id") Long id);
 
     // 로그인 시각만 콕 집어 갱신한다.
     // last_login_at = (갱신 전) current_login_at, current_login_at = now 를 한 UPDATE로 처리(shift).

@@ -1,5 +1,6 @@
 package erp.auth.user.service;
 
+import erp.auth.auth.repository.AccessBlocklistStore;
 import erp.auth.auth.repository.RefreshTokenStore;
 import erp.auth.global.error.BusinessException;
 import erp.auth.global.error.ErrorCode;
@@ -36,6 +37,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenStore refreshTokenStore;
+    private final AccessBlocklistStore accessBlocklistStore;
 
 
     //사용자 등록
@@ -169,7 +171,7 @@ public class UserService {
     //사용자 상태 변경
     @Transactional
     public UserResponse updateStatus(Long id, UserStatusUpdateRequest request) {
-        User user = userRepository.findById(id)
+        User user = userRepository.findByIdForStatusUpdate(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
 
@@ -181,7 +183,10 @@ public class UserService {
         user.setUserStatus(request.userStatus());
 
         if (request.userStatus() == UserStatus.SUSPENDED) {
-            refreshTokenStore.delete(id);//정지 시 RT 폐기
+            refreshTokenStore.delete(id);
+            accessBlocklistStore.block(user.getEmployeeNumber());
+        } else {
+            accessBlocklistStore.unblock(user.getEmployeeNumber());
         }
 
         return UserResponse.of(user);
