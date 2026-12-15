@@ -145,11 +145,18 @@ public class AuthService {
         );
         String newrefreshTokenHash = TokenHasher.sha256(newRefreshToken);
 
-        boolean won = refreshTokenStore.rotate(userId, storedHash, newrefreshTokenHash, jwtProvider.getRefreshTokenTtl());
+        long rotateResult = refreshTokenStore.rotate(
+                userId, storedHash, newrefreshTokenHash, jwtProvider.getRefreshTokenTtl());
 
-        if (!won) {
+        if (rotateResult == -1) {
+            // 키 없음: 로그아웃/만료로 세션 소멸
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        } else if (rotateResult == 0) {
+            // 불일치: 동시요청 경쟁 패 or 재사용(탈취) 의심 → 안전하게 RT 폐기
+            refreshTokenStore.delete(userId);
+            throw new BusinessException(ErrorCode.TOKEN_REUSE_DETECTED);
         }
+        // rotateResult == 1 : 성공 → 아래에서 새 토큰 반환
 
 //        refreshTokenStore.save(userId, newrefreshTokenHash, jwtProvider.getRefreshTokenTtl());
 
