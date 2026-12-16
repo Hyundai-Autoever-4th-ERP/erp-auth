@@ -41,6 +41,7 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-webmvc-test' // @WebMvcTest 슬라이스(SB4에서 별도 모듈로 분리)
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     //redis
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'

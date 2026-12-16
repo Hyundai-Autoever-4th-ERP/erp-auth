@@ -3,7 +3,6 @@ package erp.auth.auth.service;
 
 import erp.auth.auth.dto.LoginRequest;
 import erp.auth.auth.dto.LoginResponse;
-import erp.auth.auth.dto.RefreshRequest;
 import erp.auth.auth.dto.RefreshResponse;
 import erp.auth.auth.repository.LoginAttemptStore;
 import erp.auth.auth.repository.RefreshTokenStore;
@@ -92,11 +91,11 @@ public class AuthService {
     }
 
     //리프레시토큰 재발급
-    public RefreshResponse reissue(RefreshRequest request) {
+    public RefreshResponse reissue(String refreshToken) {
         Claims claims;
         //토큰이 유효한지 확인
         try {
-            claims = jwtProvider.getClaims(request.refreshToken());
+            claims = jwtProvider.getClaims(refreshToken);
         } catch (Exception e) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
@@ -115,9 +114,9 @@ public class AuthService {
         }
 
         //널은 아니지만 해시가 일치하지 않는다? 유효하지만 해시는 다르므로 전에 쓰던것이 탈취당한 것이라고 생각 테이블에서 삭제해준다
-        if (!TokenHasher.sha256(request.refreshToken()).equals(storedHash)) {
+        if (!TokenHasher.sha256(refreshToken).equals(storedHash)) {
             refreshTokenStore.delete(userId);
-            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+            throw new BusinessException(ErrorCode.TOKEN_REUSE_DETECTED);
         }
         //유저 아이디로 유저 찾아옴
         User user = userRepository.findById(userId)
@@ -145,11 +144,18 @@ public class AuthService {
         );
         String newrefreshTokenHash = TokenHasher.sha256(newRefreshToken);
 
-        boolean won = refreshTokenStore.rotate(userId, storedHash, newrefreshTokenHash, jwtProvider.getRefreshTokenTtl());
+        long rotateResult = refreshTokenStore.rotate(
+                userId, storedHash, newrefreshTokenHash, jwtProvider.getRefreshTokenTtl());
 
-        if (!won) {
+        if (rotateResult == -1) {
+            // 키 없음: 로그아웃/만료로 세션 소멸
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        } else if (rotateResult == 0) {
+            // 동시요청 경쟁에서 진 요청 → 세션(이긴 쪽 RT)은 유지하고 거절만
+            // (순차 재사용/탈취는 위 find+해시 비교에서 이미 폐기 처리)
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
+        // rotateResult == 1 : 성공 → 아래에서 새 토큰 반환
 
 //        refreshTokenStore.save(userId, newrefreshTokenHash, jwtProvider.getRefreshTokenTtl());
 
