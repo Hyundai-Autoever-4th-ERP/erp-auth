@@ -4,7 +4,10 @@ import erp.auth.auth.dto.LoginRequest;
 import erp.auth.auth.dto.LoginResponse;
 import erp.auth.auth.dto.RefreshResponse;
 import erp.auth.auth.service.AuthService;
+import erp.auth.global.error.BusinessException;
+import erp.auth.global.error.ErrorCode;
 import erp.auth.global.response.ApiResponse;
+import erp.auth.global.security.JwtProvider;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,12 +19,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Duration;
-
 @RestController
 @RequiredArgsConstructor
 public class AuthController {
     private final AuthService authService;
+    private final JwtProvider jwtProvider;
 
 
     //로그인
@@ -52,9 +54,13 @@ public class AuthController {
     //acesstoken재발급
     @PostMapping("/api/auth/refresh")
     public ApiResponse<RefreshResponse> refresh(
-            @CookieValue("refreshToken") String refreshToken,
+            @CookieValue(value = "refreshToken", required = false) String refreshToken,
             HttpServletResponse response
             ) {
+        // 쿠키 누락/빈 값(만료·로그아웃 등)도 500이 아니라 401로
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
         RefreshResponse result = authService.reissue(refreshToken);
         response.addHeader(HttpHeaders.SET_COOKIE,
                 buildRtCookie(result.refreshToken()).toString());
@@ -67,7 +73,7 @@ public class AuthController {
                 .secure(true).//Https에서만 전송하도록
                 sameSite("Strict")//교차사이트 자동전송 금지->csrf방어
                 .path("/api/auth/refresh").
-                maxAge(Duration.ofDays(14)).
+                maxAge(jwtProvider.getRefreshTokenTtl()).//RT TTL과 동일하게(설정값에서 가져옴)
                 build();
     }
 }
