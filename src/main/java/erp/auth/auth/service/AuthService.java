@@ -3,7 +3,6 @@ package erp.auth.auth.service;
 
 import erp.auth.auth.dto.LoginRequest;
 import erp.auth.auth.dto.LoginResponse;
-import erp.auth.auth.dto.RefreshRequest;
 import erp.auth.auth.dto.RefreshResponse;
 import erp.auth.auth.repository.LoginAttemptStore;
 import erp.auth.auth.repository.RefreshTokenStore;
@@ -92,11 +91,11 @@ public class AuthService {
     }
 
     //리프레시토큰 재발급
-    public RefreshResponse reissue(RefreshRequest request) {
+    public RefreshResponse reissue(String refreshToken) {
         Claims claims;
         //토큰이 유효한지 확인
         try {
-            claims = jwtProvider.getClaims(request.refreshToken());
+            claims = jwtProvider.getClaims(refreshToken);
         } catch (Exception e) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
@@ -115,7 +114,7 @@ public class AuthService {
         }
 
         //널은 아니지만 해시가 일치하지 않는다? 유효하지만 해시는 다르므로 전에 쓰던것이 탈취당한 것이라고 생각 테이블에서 삭제해준다
-        if (!TokenHasher.sha256(request.refreshToken()).equals(storedHash)) {
+        if (!TokenHasher.sha256(refreshToken).equals(storedHash)) {
             refreshTokenStore.delete(userId);
             throw new BusinessException(ErrorCode.TOKEN_REUSE_DETECTED);
         }

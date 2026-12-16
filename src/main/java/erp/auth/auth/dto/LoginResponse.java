@@ -1,5 +1,6 @@
 package erp.auth.auth.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import erp.auth.user.domain.Role;
 import erp.auth.user.domain.TenancyType;
 import erp.auth.user.domain.User;
@@ -10,7 +11,7 @@ public record LoginResponse(
         String name,
         Role role,
         String email,
-        String refreshToken,
+        @JsonIgnore String refreshToken,
         String employeeNumber,
         TenancyType tenancyType,
         String tenancyCode,

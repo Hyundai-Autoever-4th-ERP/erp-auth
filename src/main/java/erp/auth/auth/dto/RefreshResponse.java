@@ -1,7 +1,9 @@
 package erp.auth.auth.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 public record RefreshResponse(
         String accessToken,
-        String refreshToken
+        @JsonIgnore String refreshToken
 ) {
 }
