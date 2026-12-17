@@ -55,6 +55,7 @@ public class UserService {
                 .employeeNumber(request.employeeNumber())
                 .name(request.name())
                 .passwordHash(passwordEncoder.encode(tempPassword))
+                .position(request.position())
                 .role(request.role())
                 .tenancyType(request.tenancyType())
                 .tenancyCode(request.tenancyCode())
