@@ -2,10 +2,12 @@ package erp.auth.user.domain;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDateTime;
 
 @Entity
+@DynamicUpdate   // 실제로 바뀐(dirty) 컬럼만 UPDATE문에 포함 → 동시 수정 시 다른 컬럼 덮어쓰기 방지
 @Getter
 @Setter
 @Table(name = "users")
