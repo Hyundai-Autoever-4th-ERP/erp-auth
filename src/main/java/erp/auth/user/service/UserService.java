@@ -1,5 +1,6 @@
 package erp.auth.user.service;
 
+import ch.qos.logback.core.joran.conditional.IfAction;
 import erp.auth.auth.repository.AccessBlocklistStore;
 import erp.auth.auth.repository.RefreshTokenStore;
 import erp.auth.global.error.BusinessException;
@@ -13,6 +14,7 @@ import erp.auth.user.dto.*;
 import erp.auth.user.repository.UserRepository;
 import erp.auth.user.repository.UserSpecification;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.BeanCreationException;
 import org.springframework.boot.data.autoconfigure.web.DataWebProperties;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -194,6 +196,14 @@ public class UserService {
 
     }
 
+    //내정보 수정
+    @Transactional
+    public UserResponse updateMyInfo(String employeeNumber, MyInfoUpdateRequest request) {
+        User user = userRepository.findByEmployeeNumber(employeeNumber)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR));
+        if (request.email()!=null) user.setEmail(request.email());
+        return UserResponse.of(user);
+    }
     //내정보 조회
     @Transactional(readOnly = true)
     public UserResponse getMyInfo(String employeeNumber) {
