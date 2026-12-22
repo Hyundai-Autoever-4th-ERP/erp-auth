@@ -82,7 +82,7 @@ public class UserController {
     }
 
     //내정보수정
-    @PatchMapping("/api/user/me")
+    @PatchMapping("/api/users/me")
     public ApiResponse<UserResponse> updateMe(
             Authentication authentication,
             @Valid @RequestBody MyInfoUpdateRequest request

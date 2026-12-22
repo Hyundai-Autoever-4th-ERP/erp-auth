@@ -200,9 +200,18 @@ public class UserService {
     @Transactional
     public UserResponse updateMyInfo(String employeeNumber, MyInfoUpdateRequest request) {
         User user = userRepository.findByEmployeeNumber(employeeNumber)
-                .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR));
-        if (request.email()!=null) user.setEmail(request.email());
-        return UserResponse.of(user);
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        // 세터로 바꾸면 커밋 시 엔티티 전체가 UPDATE되어, 그 사이 관리자가 바꾼 다른 컬럼(직급 등)을
+        // 옛 값으로 덮어쓴다(lost update). 그래서 email 컬럼만 콕 집어 UPDATE 한다.
+        if (request.email() != null) {
+            userRepository.updateEmail(user.getId(), request.email());
+        }
+
+        // 벌크 UPDATE는 영속성 컨텍스트를 우회하므로, 변경 후 다시 조회한 값으로 응답을 만든다.
+        User updated = userRepository.findByEmployeeNumber(employeeNumber)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        return UserResponse.of(updated);
     }
     //내정보 조회
     @Transactional(readOnly = true)

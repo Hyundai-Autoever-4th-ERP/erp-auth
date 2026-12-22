@@ -31,4 +31,12 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("UPDATE User u SET u.lastLoginAt = u.currentLoginAt, u.currentLoginAt = :now WHERE u.id = :id")
     void shiftLoginAt(@Param("id") Long id, @Param("now") LocalDateTime now);
 
+    // 이메일만 콕 집어 갱신한다. shiftLoginAt과 같은 이유로, 엔티티 전체 더티업데이트를 피해
+    // 동시에 일어난 관리자 변경(직급/상태 등)을 덮어쓰지 않는다.
+    // clearAutomatically = true : 벌크 UPDATE는 영속성 컨텍스트를 우회하므로, 1차 캐시에 남은
+    //                             옛 값이 이후 재조회를 가리지 않도록 컨텍스트를 비운다.
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE User u SET u.email = :email WHERE u.id = :id")
+    void updateEmail(@Param("id") Long id, @Param("email") String email);
+
 }
