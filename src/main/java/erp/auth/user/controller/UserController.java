@@ -81,6 +81,15 @@ public class UserController {
         return ApiResponse.success(userService.updateUser(id, request));
     }
 
+    //내정보수정
+    @PatchMapping("/api/users/me")
+    public ApiResponse<UserResponse> updateMe(
+            Authentication authentication,
+            @Valid @RequestBody MyInfoUpdateRequest request
+    ) {
+        return ApiResponse.success(userService.updateMyInfo(authentication.getName(), request));
+    }
+
     //사용자 상태 변경
     @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/api/users/{id}/status")
